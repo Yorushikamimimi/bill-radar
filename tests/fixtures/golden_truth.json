@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "zip_password": "123456",
+  "fx_rates_reference": {
+    "USD": {
+      "2026-08": "7.15",
+      "2026-09": "7.12",
+      "2026-10": "7.10",
+      "default": "7.15"
+    },
+    "JPY": {
+      "2026-08": "0.048",
+      "2026-09": "0.049",
+      "2026-10": "0.048",
+      "default": "0.048"
+    }
+  },
+  "files": [
+    "wechat_2026_08_10.xlsx",
+    "wechat_protected_2026_10.zip",
+    "alipay_2026_08_10.csv",
+    "cmb_credit_2026_08_10.csv",
+    "overseas_card_2026_08_10.csv"
+  ],
+  "counts": {
+    "total_parsed_rows": 50,
+    "unique_raw_transactions": 48,
+    "skipped_fingerprint_dups_from_zip": 2,
+    "excluded_invalid_count": 2,
+    "excluded_internal_count": 3,
+    "auto_cross_channel_dup_count": 2,
+    "auto_cross_channel_dup_cents": 16050,
+    "refund_rows_matched_count": 3,
+    "initial_pending_review_count": 2
+  },
+  "pending_review_types": {
+    "aa_offset": {
+      "count": 1,
+      "offset_cny_cents": 15000,
+      "primary_merchant": "海底捞火锅",
+      "secondary_merchant": "林小北"
+    },
+    "cross_channel_dup": {
+      "count": 1,
+      "primary_merchant": "山姆会员商店",
+      "secondary_merchant": "财付通-山姆会员",
+      "secondary_cny_cents": 21650
+    }
+  },
+  "monthly_net_expense_cents": {
+    "initial": {
+      "2026-08": 56875,
+      "2026-09": 55272,
+      "2026-10": 224929,
+      "total": 337076
+    },
+    "after_confirm_aa": {
+      "2026-10": 209929,
+      "total": 322076
+    },
+    "after_confirm_aa_and_promo_dup": {
+      "2026-10": 188279,
+      "total": 300426
+    },
+    "after_confirm_all_and_exclude_prepaid_transit": {
+      "2026-10": 178279,
+      "total": 290426
+    }
+  },
+  "expected_subscriptions": {
+    "count": 8,
+    "required_items": [
+      {
+        "norm_merchant_contains": "OPENAI",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "detection_source": "both"
+      },
+      {
+        "norm_merchant_contains": "ANTHROPIC",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "detection_source": "both"
+      },
+      {
+        "norm_merchant_contains": "CURSOR",
+        "charge_count": 1,
+        "detection_source": "lexicon"
+      },
+      {
+        "norm_merchant_contains": "ACME DEVCLOUD",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "detection_source": "cadence"
+      },
+      {
+        "norm_merchant_contains": "SPOTIFY",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "min_price_hike_pct": 20.0
+      },
+      {
+        "norm_merchant_contains": "88VIP",
+        "charge_count": 1,
+        "detection_source": "lexicon"
+      },
+      {
+        "norm_merchant_contains": "百度网盘",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "detection_source": "both"
+      },
+      {
+        "norm_merchant_contains": "网易云音乐",
+        "charge_count": 3,
+        "billing_cycle": "monthly",
+        "detection_source": "both"
+      }
+    ]
+  }
+}

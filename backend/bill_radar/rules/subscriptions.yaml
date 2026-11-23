@@ -1,0 +1,155 @@
+generic_keywords:
+  - "连续包月"
+  - "连续包季"
+  - "连续包年"
+  - "自动续费"
+  - "免密扣款"
+  - "SUBSCR"
+  - "RENEWAL"
+  - "MEMBERSHIP"
+  - "RECURRING"
+
+merchants:
+  - key: "OPENAI_CHATGPT"
+    display_name: "OpenAI / ChatGPT"
+    patterns: ["OPENAI", "CHATGPT"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "登录 chatgpt.com → Settings → Subscription → Manage 取消自动续费"
+
+  - key: "ANTHROPIC_CLAUDE"
+    display_name: "Anthropic / Claude"
+    patterns: ["ANTHROPIC", "CLAUDE.AI", "CLAUDE PRO"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "登录 claude.ai → Settings → Billing 取消订阅"
+
+  - key: "CURSOR_AI"
+    display_name: "Cursor AI IDE"
+    patterns: ["CURSOR"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "登录 cursor.com/settings → Manage Subscription 取消"
+
+  - key: "GITHUB_COPILOT"
+    display_name: "GitHub Copilot"
+    patterns: ["GITHUB COPILOT", "GITHUB, INC"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "GitHub → Settings → Billing and plans → Plans and usage"
+
+  - key: "MIDJOURNEY"
+    display_name: "Midjourney"
+    patterns: ["MIDJOURNEY"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "登录 midjourney.com/account → Manage Subscription"
+
+  - key: "PERPLEXITY"
+    display_name: "Perplexity Pro"
+    patterns: ["PERPLEXITY"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "Perplexity → Settings → Subscription → Manage"
+
+  - key: "VERCEL"
+    display_name: "Vercel"
+    patterns: ["VERCEL"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "Vercel Dashboard → Team Settings → Billing"
+
+  - key: "CLOUDFLARE"
+    display_name: "Cloudflare"
+    patterns: ["CLOUDFLARE"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "Cloudflare Dashboard → Manage Account → Billing"
+
+  - key: "APPLE_SERVICES"
+    display_name: "Apple 服务/iCloud"
+    patterns: ["APPLE.COM/BILL", "ICLOUD", "APPLE SUBSCRIPTION", "APP STORE免密"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "iPhone 设置 → Apple ID → 订阅 中关闭续费"
+
+  - key: "GOOGLE_ONE"
+    display_name: "Google One / Google Play"
+    patterns: ["GOOGLE ONE", "GOOGLE*"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "payments.google.com → Subscriptions & services 取消"
+
+  - key: "NETFLIX"
+    display_name: "Netflix"
+    patterns: ["NETFLIX"]
+    category: "影音与会员"
+    unsubscribe_hint: "netflix.com/account → Cancel Membership"
+
+  - key: "SPOTIFY"
+    display_name: "Spotify"
+    patterns: ["SPOTIFY"]
+    category: "影音与会员"
+    unsubscribe_hint: "spotify.com/account → Your plan → Cancel Premium"
+
+  - key: "YOUTUBE_PREMIUM"
+    display_name: "YouTube Premium"
+    patterns: ["YOUTUBE PREMIUM", "GOOGLE*YOUTUBE"]
+    category: "影音与会员"
+    unsubscribe_hint: "youtube.com/paid_memberships 管理或取消"
+
+  - key: "NOTION"
+    display_name: "Notion"
+    patterns: ["NOTION LABS", "NOTION.SO"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "Notion → Settings & members → Plans → Downgrade"
+
+  - key: "ADOBE"
+    display_name: "Adobe Creative Cloud"
+    patterns: ["ADOBE"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "account.adobe.com/plans → Manage plan（注意提前取消违约金提示）"
+
+  - key: "NETEASE_MUSIC"
+    display_name: "网易云音乐 VIP"
+    patterns: ["网易云音乐"]
+    category: "影音与会员"
+    unsubscribe_hint: "微信/支付宝 → 支付设置 → 自动续费/免密扣款 中关闭"
+
+  - key: "QQ_MUSIC"
+    display_name: "QQ音乐会员"
+    patterns: ["QQ音乐"]
+    category: "影音与会员"
+    unsubscribe_hint: "微信/支付宝 → 自动续费 中关闭 QQ音乐"
+
+  - key: "BAIDU_PAN"
+    display_name: "百度网盘会员"
+    patterns: ["百度网盘"]
+    category: "影音与会员"
+    unsubscribe_hint: "支付宝 → 设置 → 支付设置 → 免密支付/自动扣款 关闭"
+
+  - key: "ALIYUN_DRIVE"
+    display_name: "阿里云盘会员"
+    patterns: ["阿里云盘"]
+    category: "影音与会员"
+    unsubscribe_hint: "支付宝 → 免密支付/自动扣款 中关闭"
+
+  - key: "TAOBAO_88VIP"
+    display_name: "淘宝 88VIP"
+    patterns: ["88VIP"]
+    category: "影音与会员"
+    unsubscribe_hint: "淘宝 App → 我的淘宝 → 88VIP → 自动续费管理"
+
+  - key: "IQIYI"
+    display_name: "爱奇艺会员"
+    patterns: ["爱奇艺"]
+    category: "影音与会员"
+    unsubscribe_hint: "微信/支付宝 → 自动续费管理 中关闭"
+
+  - key: "TENCENT_VIDEO"
+    display_name: "腾讯视频会员"
+    patterns: ["腾讯视频"]
+    category: "影音与会员"
+    unsubscribe_hint: "微信 → 服务 → 钱包 → 支付设置 → 自动续费 中关闭"
+
+  - key: "BILIBILI_VIP"
+    display_name: "哔哩哔哩大会员"
+    patterns: ["哔哩哔哩", "BILIBILI"]
+    category: "影音与会员"
+    unsubscribe_hint: "B站 App → 我的 → 我的大会员 → 管理自动续费"
+
+  - key: "WPS_VIP"
+    display_name: "WPS 会员"
+    patterns: ["WPS", "金山办公"]
+    category: "数码与AI订阅"
+    unsubscribe_hint: "微信/支付宝 → 自动续费 中关闭 WPS 扣费"

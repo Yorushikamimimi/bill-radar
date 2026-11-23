@@ -1,0 +1,50 @@
+# Local runtime data, SQLite databases & logs (NEVER commit)
+data/
+*.db
+*.sqlite*
+*-wal
+*-shm
+*-journal
+*.log
+logs/
+
+# Real bills, uploads & local exports (NEVER commit)
+real_bills/
+uploads/
+exports/
+bill_radar_report_*.md
+bill_radar_cleaned_*.csv
+*月报*.md
+
+# Ignore all tabular/archive/document bill formats everywhere...
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.pdf
+
+# ...EXCEPT deterministic synthetic fixtures under tests/fixtures/
+!tests/fixtures/
+!tests/fixtures/**
+
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend & pnpm
+node_modules/
+dist/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment, OS & editor junk
+.env
+.env.*
+.DS_Store
+*.swp
+*.swo
