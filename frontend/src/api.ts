@@ -1,4 +1,7 @@
 import type {
+  AiGenerateResult,
+  AiStatus,
+  AiSuggestionItem,
   CategoriesResponse,
   CategoryBudgetItem,
   CsvMappingConfig,
@@ -256,4 +259,25 @@ export const api = {
     requestJson<ImportResponse>("/api/demo/load-fixtures", { method: "POST" }),
 
   resetLedger: () => requestJson<{ status: string }>("/api/ledger/reset", { method: "POST" }),
+
+  getAiStatus: () => requestJson<AiStatus>("/api/ai/status"),
+
+  getAiSuggestions: () => requestJson<AiSuggestionItem[]>("/api/ai/suggestions"),
+
+  generateAiSuggestions: (month = "all", limit = 30) =>
+    requestJson<AiGenerateResult>("/api/ai/suggestions/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ month, limit }),
+    }),
+
+  acceptAiSuggestion: (id: number, category?: string) =>
+    requestJson<{ status: string; category: string }>(`/api/ai/suggestions/${id}/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(category ? { category } : {}),
+    }),
+
+  rejectAiSuggestion: (id: number) =>
+    requestJson<{ status: string }>(`/api/ai/suggestions/${id}/reject`, { method: "POST" }),
 };

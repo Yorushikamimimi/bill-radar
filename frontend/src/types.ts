@@ -276,3 +276,30 @@ export interface CsvMappingConfig {
   account_label: string;
   negative_is_income: boolean;
 }
+
+export interface AiStatus {
+  running: boolean;
+  installed: boolean;
+  model: string;
+}
+
+export interface AiSuggestionItem {
+  id: number;
+  merchant_key: string;
+  sample_merchant: string;
+  sample_product: string;
+  suggested_category: string;
+  model: string;
+  status: string;
+  tx_count: number;
+  total_cents: number;
+}
+
+export interface AiGenerateResult {
+  asked: number;
+  suggested: number;
+  unsure: number;
+  model: string;
+  started_ollama: boolean;
+  pending: AiSuggestionItem[];
+}

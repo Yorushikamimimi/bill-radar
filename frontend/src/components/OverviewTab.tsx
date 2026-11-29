@@ -33,6 +33,7 @@ import type {
   MerchantRuleItem,
   OverviewData,
 } from "../types";
+import { AiSuggestPanel } from "./AiSuggestPanel";
 import { CategorySelect } from "./CategorySelect";
 import { CustomSelect } from "./CustomSelect";
 import { DrilldownDrawer, type DrilldownFilter } from "./DrilldownDrawer";
@@ -435,6 +436,15 @@ export function OverviewTab({
               )}
             </span>
           </button>
+
+          {unclassifiedExpanded && (
+            <AiSuggestPanel
+              categories={assignableCategories}
+              customCategories={customCategories}
+              onCreateCategory={onCreateCategory}
+              onRefresh={onRefresh}
+            />
+          )}
 
           {unclassifiedExpanded && (
             <div className="mt-4 divide-y divide-amber-200/60 rounded-xl border border-amber-200/80 bg-white">

@@ -594,3 +594,48 @@ class LedgerRepository:
                 "DELETE FROM keyword_category_rules WHERE id = ?", (rule_id,)
             )
             return cur.rowcount > 0
+
+    # --- Local-model category suggestions (kept across ledger resets, like rules) ---
+
+    def list_ai_suggestion_keys(self) -> set[str]:
+        rows = self.conn.execute("SELECT merchant_key FROM ai_category_suggestions").fetchall()
+        return {str(r["merchant_key"]) for r in rows}
+
+    def insert_ai_suggestion(
+        self, merchant_key: str, sample_merchant: str, sample_product: str,
+        suggested_category: str, model: str, status: str,
+    ) -> None:
+        now = _utc_now_iso()
+        with self.conn:
+            self.conn.execute(
+                """INSERT INTO ai_category_suggestions
+                   (merchant_key, sample_merchant, sample_product, suggested_category, model, status, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(merchant_key) DO UPDATE SET
+                     sample_merchant = excluded.sample_merchant, sample_product = excluded.sample_product,
+                     suggested_category = excluded.suggested_category, model = excluded.model,
+                     status = excluded.status, updated_at = excluded.updated_at""",
+                (merchant_key, sample_merchant, sample_product, suggested_category, model, status, now, now),
+            )
+
+    def list_ai_suggestions(self, status: str | None = None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM ai_category_suggestions"
+        params: tuple[Any, ...] = ()
+        if status:
+            sql += " WHERE status = ?"
+            params = (status,)
+        return [dict(r) for r in self.conn.execute(sql + " ORDER BY id", params).fetchall()]
+
+    def get_ai_suggestion(self, suggestion_id: int) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT * FROM ai_category_suggestions WHERE id = ?", (suggestion_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def set_ai_suggestion_status(self, suggestion_id: int, status: str) -> bool:
+        with self.conn:
+            cur = self.conn.execute(
+                "UPDATE ai_category_suggestions SET status = ?, updated_at = ? WHERE id = ?",
+                (status, _utc_now_iso(), suggestion_id),
+            )
+        return cur.rowcount > 0

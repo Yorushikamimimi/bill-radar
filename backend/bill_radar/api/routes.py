@@ -15,6 +15,8 @@ from pydantic import BaseModel, Field
 
 from bill_radar.config import FIXTURES_DIR
 from bill_radar.db.repository import LedgerRepository
+from bill_radar.engine import local_llm
+from bill_radar.engine.ai_suggest import generate_suggestions, pending_with_stats
 from bill_radar.engine.display import extract_display_info
 from bill_radar.engine.pipeline import recompute_ledger
 from bill_radar.export.reporter import (
@@ -797,3 +799,61 @@ def download_csv_report(request: Request, month: str = "all") -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
+
+
+# --- Local model (Ollama) category suggestions: only on explicit user request ---
+
+
+class AiGenerateRequest(BaseModel):
+    month: str = "all"
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+class AiAcceptRequest(BaseModel):
+    category: str | None = None
+
+
+@router.get("/ai/status")
+def ai_status() -> dict[str, Any]:
+    return local_llm.status()
+
+
+@router.post("/ai/suggestions/generate")
+def ai_generate_suggestions(request: Request, body: AiGenerateRequest) -> dict[str, Any]:
+    repo = _get_repo(request)
+    categories, _, _ = _get_all_categories(repo)
+    session_factory = getattr(request.app.state, "ai_session_factory", local_llm.ollama_session)
+    try:
+        with session_factory() as (suggester, started_by_us):
+            result = generate_suggestions(repo, suggester, categories, month=body.month, limit=body.limit)
+    except local_llm.LocalLLMUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail=f"连接本机 Ollama 失败：{exc}") from exc
+    return {**result, "started_ollama": started_by_us, "pending": pending_with_stats(repo)}
+
+
+@router.get("/ai/suggestions")
+def ai_list_suggestions(request: Request) -> list[dict[str, Any]]:
+    return pending_with_stats(_get_repo(request))
+
+
+@router.post("/ai/suggestions/{suggestion_id}/accept")
+def ai_accept_suggestion(request: Request, suggestion_id: int, body: AiAcceptRequest) -> dict[str, Any]:
+    repo = _get_repo(request)
+    sug = repo.get_ai_suggestion(suggestion_id)
+    if sug is None:
+        raise HTTPException(status_code=404, detail="建议不存在")
+    category = _validate_category_or_400(repo, body.category or sug["suggested_category"])
+    rule_id = repo.upsert_merchant_category_rule(sug["merchant_key"], category)
+    repo.set_ai_suggestion_status(suggestion_id, "accepted")
+    summary = recompute_ledger(repo)
+    return {"status": "ok", "rule_id": rule_id, "category": category, "recompute": summary}
+
+
+@router.post("/ai/suggestions/{suggestion_id}/reject")
+def ai_reject_suggestion(request: Request, suggestion_id: int) -> dict[str, Any]:
+    repo = _get_repo(request)
+    if not repo.set_ai_suggestion_status(suggestion_id, "rejected"):
+        raise HTTPException(status_code=404, detail="建议不存在")
+    return {"status": "ok"}

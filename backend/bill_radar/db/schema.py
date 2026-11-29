@@ -134,6 +134,18 @@ CREATE TABLE IF NOT EXISTS keyword_category_rules (
     category TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS ai_category_suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    merchant_key TEXT NOT NULL UNIQUE,
+    sample_merchant TEXT NOT NULL,
+    sample_product TEXT NOT NULL DEFAULT '',
+    suggested_category TEXT NOT NULL,
+    model TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
