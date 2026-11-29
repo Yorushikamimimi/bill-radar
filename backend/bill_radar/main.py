@@ -21,7 +21,9 @@ from bill_radar.engine.pipeline import recompute_ledger
 
 _STRICT_CSP = (
     "default-src 'self'; connect-src 'self'; img-src 'self' data:; "
-    "style-src 'self' 'unsafe-inline'; script-src 'self'"
+    "style-src 'self' 'unsafe-inline'; script-src 'self'; "
+    # 只允许夜灯控制台（本机 61702）把账本嵌进侧栏页，别的网站不能套框
+    "frame-ancestors 'self' http://127.0.0.1:61702 http://localhost:61702"
 )
 
 # Only loopback host names are accepted, which blocks DNS-rebinding attacks
@@ -159,6 +161,11 @@ def run_cli(argv: list[str] | None = None) -> None:
         default=None,
         help=f"指定本机监听端口（默认 {BIND_PORT}，被占用时自动顺延）",
     )
+    parser.add_argument(
+        "--db",
+        default=None,
+        help="指定 SQLite 账本文件（默认 data/bill_radar.db；演示或测试时指向别的文件，不碰真实账本）",
+    )
     args = parser.parse_args(argv)
 
     if args.port is not None:
@@ -170,8 +177,10 @@ def run_cli(argv: list[str] | None = None) -> None:
             print(f"提示：端口 {preferred} 已被其他本地服务占用，已自动切换至空闲端口 {chosen_port}")
 
     print(f"Starting bill-radar (100% offline local mode) at http://127.0.0.1:{chosen_port}")
+    if args.db:
+        print(f"使用账本文件：{Path(args.db).expanduser().resolve()}")
     uvicorn.run(
-        "bill_radar.main:app",
+        create_app(db_path=Path(args.db).expanduser().resolve()) if args.db else "bill_radar.main:app",
         host=BIND_HOST,
         port=chosen_port,
         reload=False,
