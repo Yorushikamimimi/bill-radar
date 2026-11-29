@@ -330,7 +330,7 @@ export function ImportModal({ open, onClose, onSuccess }: ImportModalProps) {
                 type="button"
                 disabled={scanningDownloads || busy}
                 onClick={() => void handleScanDownloads()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
               >
                 <FolderSearch className="h-3.5 w-3.5 text-emerald-600" />
                 {scanningDownloads ? "扫描中..." : "一键扫描 ~/Downloads 账单"}
@@ -410,7 +410,7 @@ export function ImportModal({ open, onClose, onSuccess }: ImportModalProps) {
             type="button"
             disabled={busy}
             onClick={() => void handleDemoLoad()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
             载入 3 个月全合成模拟测试账单

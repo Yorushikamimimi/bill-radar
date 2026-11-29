@@ -1,16 +1,387 @@
 @import "tailwindcss";
 
+/*
+ * 夜灯风 tokens（2026-11-29 本人确认 v2 效果稿）：照搬夜灯控制台 src/console/index.html 的 :root。
+ * 组件里原有的 slate / emerald / rose / amber / indigo 等 Tailwind 色名不逐个改，
+ * 在这里整体指到夜灯 tokens：黑白为主，mint 表示正常，late 表示等处理，stop 表示超支或出错，sky 表示建议。
+ * 夜里切换只需要给 <html> 加 data-night，所有颜色跟着变。
+ */
+:root {
+  --bg: #fff;
+  --ink: #181818;
+  --ink-2: #555350;
+  --ink-3: #8e8b85;
+  --line: #e4e2dc;
+  --line-2: #d6d3cb;
+  --soft: #f2f2f0;
+  --hover: #ecebe7;
+  --card: #fff;
+  --sky: #5b7cfa;
+  --mint: #3fae84;
+  --late: #e08a3c;
+  --stop: #c0453b;
+  --sun: #ffcf5c;
+  --mark: #fde68a;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sans: -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-night] {
+  --bg: #12151d;
+  --ink: #eeeae0;
+  --ink-2: #b9b5ab;
+  --ink-3: #8e8b85;
+  --line: #2a3040;
+  --line-2: #353c50;
+  --soft: #1f2431;
+  --hover: #232838;
+  --card: #161a24;
+  --stop: #d0554b;
+  --mark: rgba(253, 230, 138, 0.28);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+
+  --color-white: var(--card);
+  --color-black: var(--ink);
+
+  --color-slate-50: var(--soft);
+  --color-slate-100: var(--soft);
+  --color-slate-200: var(--line);
+  --color-slate-300: var(--line-2);
+  --color-slate-400: var(--ink-3);
+  --color-slate-500: var(--ink-3);
+  --color-slate-600: var(--ink-2);
+  --color-slate-700: var(--ink-2);
+  --color-slate-800: var(--ink);
+  --color-slate-900: var(--ink);
+
+  --color-emerald-50: color-mix(in srgb, var(--mint) 10%, var(--bg));
+  --color-emerald-100: color-mix(in srgb, var(--mint) 16%, var(--bg));
+  --color-emerald-200: color-mix(in srgb, var(--mint) 28%, var(--bg));
+  --color-emerald-300: color-mix(in srgb, var(--mint) 45%, var(--bg));
+  --color-emerald-400: color-mix(in srgb, var(--mint) 75%, var(--bg));
+  --color-emerald-500: var(--mint);
+  --color-emerald-600: var(--mint);
+  --color-emerald-700: color-mix(in srgb, var(--mint) 78%, var(--ink));
+  --color-emerald-800: color-mix(in srgb, var(--mint) 62%, var(--ink));
+  --color-emerald-900: color-mix(in srgb, var(--mint) 50%, var(--ink));
+
+  --color-rose-50: color-mix(in srgb, var(--stop) 9%, var(--bg));
+  --color-rose-100: color-mix(in srgb, var(--stop) 15%, var(--bg));
+  --color-rose-200: color-mix(in srgb, var(--stop) 26%, var(--bg));
+  --color-rose-300: color-mix(in srgb, var(--stop) 42%, var(--bg));
+  --color-rose-400: color-mix(in srgb, var(--stop) 72%, var(--bg));
+  --color-rose-500: var(--stop);
+  --color-rose-600: var(--stop);
+  --color-rose-700: color-mix(in srgb, var(--stop) 85%, var(--ink));
+  --color-rose-800: color-mix(in srgb, var(--stop) 70%, var(--ink));
+  --color-rose-900: color-mix(in srgb, var(--stop) 55%, var(--ink));
+
+  --color-amber-50: color-mix(in srgb, var(--late) 10%, var(--bg));
+  --color-amber-100: color-mix(in srgb, var(--late) 16%, var(--bg));
+  --color-amber-200: color-mix(in srgb, var(--late) 28%, var(--bg));
+  --color-amber-300: color-mix(in srgb, var(--late) 45%, var(--bg));
+  --color-amber-400: color-mix(in srgb, var(--late) 75%, var(--bg));
+  --color-amber-500: var(--late);
+  --color-amber-600: var(--late);
+  --color-amber-700: color-mix(in srgb, var(--late) 75%, var(--ink));
+  --color-amber-800: color-mix(in srgb, var(--late) 62%, var(--ink));
+  --color-amber-900: color-mix(in srgb, var(--late) 50%, var(--ink));
+
+  /* 蓝紫一族都归到 sky：本地模型建议、链接、次要提示 */
+  --color-indigo-50: color-mix(in srgb, var(--sky) 9%, var(--bg));
+  --color-indigo-100: color-mix(in srgb, var(--sky) 15%, var(--bg));
+  --color-indigo-200: color-mix(in srgb, var(--sky) 26%, var(--bg));
+  --color-indigo-300: color-mix(in srgb, var(--sky) 42%, var(--bg));
+  --color-indigo-400: color-mix(in srgb, var(--sky) 72%, var(--bg));
+  --color-indigo-500: var(--sky);
+  --color-indigo-600: var(--sky);
+  --color-indigo-700: color-mix(in srgb, var(--sky) 80%, var(--ink));
+  --color-indigo-800: color-mix(in srgb, var(--sky) 66%, var(--ink));
+  --color-indigo-900: color-mix(in srgb, var(--sky) 52%, var(--ink));
+  --color-blue-50: var(--color-indigo-50);
+  --color-blue-100: var(--color-indigo-100);
+  --color-blue-200: var(--color-indigo-200);
+  --color-blue-700: var(--color-indigo-700);
+  --color-blue-800: var(--color-indigo-800);
+  --color-blue-900: var(--color-indigo-900);
+  --color-sky-50: var(--color-indigo-50);
+  --color-sky-200: var(--color-indigo-200);
+  --color-sky-600: var(--color-indigo-600);
+  --color-sky-700: var(--color-indigo-700);
+  --color-violet-50: var(--color-indigo-50);
+  --color-violet-100: var(--color-indigo-100);
+  --color-violet-200: var(--color-indigo-200);
+  --color-violet-400: var(--color-indigo-400);
+  --color-violet-600: var(--color-indigo-600);
+  --color-violet-700: var(--color-indigo-700);
+  --color-purple-50: var(--color-indigo-50);
+  --color-purple-700: var(--color-indigo-700);
+  --color-cyan-50: var(--color-indigo-50);
+  --color-cyan-700: var(--color-indigo-700);
+
+  /* 控制台圆角：导航 12、卡片 22–24；卡片不加阴影，只留细边 */
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-3xl: 24px;
+  --shadow-xs: none;
+  --shadow-sm: none;
+}
+
 @layer base {
+  html,
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-      "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    transition: background 0.5s var(--ease), color 0.5s var(--ease);
   }
+  body {
+    font: 15px/1.6 var(--sans);
+  }
+  /* 金额、笔数一律用等宽字（控制台数字的写法） */
   .tabular-nums {
+    font-family: var(--mono);
     font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--sky);
+    outline-offset: 2px;
   }
 }
 
+@layer components {
+  .eyebrow {
+    font: 600 11px var(--mono);
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+  }
+  .yd-title {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .yd-title em {
+    font-style: normal;
+    background: linear-gradient(transparent 62%, var(--mark) 62%);
+  }
+  /* 胶囊分段切换（控制台 .seg） */
+  .yd-seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+  .yd-seg > button {
+    border: 0;
+    background: none;
+    border-radius: 999px;
+    padding: 5px 15px;
+    font-size: 13px;
+    color: var(--ink-2);
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    transition: background 0.2s, color 0.2s, transform 0.18s var(--ease);
+  }
+  .yd-seg > button:hover {
+    color: var(--ink);
+  }
+  .yd-seg > button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 500;
+  }
+  .yd-seg > button:active,
+  .yd-btn:not(:disabled):active,
+  .yd-ghost:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  .yd-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--ink);
+    color: var(--bg);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.18s var(--ease), opacity 0.2s;
+  }
+  .yd-btn:hover {
+    opacity: 0.86;
+  }
+  .yd-btn:disabled {
+    opacity: 0.5;
+  }
+  .yd-ghost {
+    border: 1px solid var(--line);
+    background: transparent;
+    border-radius: 999px;
+    padding: 6px 15px;
+    font-size: 13px;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.2s, color 0.2s, transform 0.18s var(--ease);
+  }
+  .yd-ghost:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+  .yd-ghost.danger:hover {
+    border-color: var(--stop);
+    color: var(--stop);
+  }
+  /* 速览格（控制台 .pg-tile） */
+  .yd-tile {
+    border: 0;
+    background: var(--soft);
+    border-radius: 22px;
+    padding: 18px 20px 16px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 150px;
+    transition: transform 0.28s var(--ease), box-shadow 0.28s;
+    animation: ydRise 0.45s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  button.yd-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.06);
+  }
+  .yd-tile-hd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 11px var(--mono);
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+  }
+  .yd-tile-hd i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dot, var(--ink-3));
+  }
+  .yd-big {
+    margin-top: auto;
+    font: 800 34px/1 var(--mono);
+    letter-spacing: -1px;
+  }
+  .yd-tile.hero {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .yd-tile.hero .yd-big {
+    font-size: 46px;
+  }
+  .yd-tile.hero .yd-tile-hd,
+  .yd-tile.hero small {
+    color: color-mix(in srgb, var(--bg) 62%, transparent);
+  }
+  .yd-tile small {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .yd-h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 14px;
+  }
+  .yd-h2 h2,
+  .yd-h2 h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .yd-h2 small {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .yd-rise {
+    animation: ydRise 0.45s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  .yd-loading {
+    background: linear-gradient(90deg, var(--ink-3) 30%, var(--line) 50%, var(--ink-3) 70%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    animation: ydShim 1.3s linear infinite;
+  }
+}
+
+/* recharts 跟着主题走：SVG 属性里不能写 var()，所以用 class 在 CSS 里上色 */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--ink-3);
+  font-family: var(--mono);
+}
+.recharts-cartesian-grid line {
+  stroke: var(--line);
+}
+.yd-bar {
+  fill: var(--line-2);
+  transition: fill 0.25s;
+}
+.yd-bar:hover {
+  fill: var(--ink-3);
+}
+.yd-bar-on {
+  fill: var(--ink);
+}
+.yd-bar-late {
+  fill: var(--late);
+}
+.yd-bar-sky {
+  fill: var(--sky);
+}
+
+@keyframes ydRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes ydShim {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
 @keyframes aiSlide {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

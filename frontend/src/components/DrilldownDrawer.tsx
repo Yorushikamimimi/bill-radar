@@ -146,7 +146,7 @@ export function DrilldownDrawer({
             <button
               type="button"
               onClick={() => setSort((s) => (s === "amount_desc" ? "time_desc" : "amount_desc"))}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
               {sort === "amount_desc" ? "按金额从大到小" : "按时间最新"}
@@ -164,11 +164,11 @@ export function DrilldownDrawer({
         {/* Drawer Body */}
         <div className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50 p-5">
           {loading && rows.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
+            <div className="rounded-[22px] bg-slate-50 p-10 text-center text-xs text-slate-400">
               正在加载明细...
             </div>
           ) : rows.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+            <div className="rounded-[22px] bg-slate-50 p-10 text-center text-xs text-slate-500">
               当前筛选条件下暂无有效消费明细（已修改分类或排除的流水已自动刷新）。
             </div>
           ) : (
@@ -184,7 +184,7 @@ export function DrilldownDrawer({
               return (
                 <div
                   key={tx.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-300"
+                  className="rounded-[22px] bg-slate-50 p-3.5 transition hover:border-slate-300"
                 >
                   {/* Primary Header: Cleaned Title + Minimized Platform/Time + Amount */}
                   <div className="flex items-start justify-between gap-3">
@@ -310,7 +310,7 @@ export function DrilldownDrawer({
                     <button
                       type="button"
                       onClick={() => toggleDetails(tx.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50"
                     >
                       <span>详情</span>
                       {detailsOpen ? (
@@ -410,7 +410,7 @@ export function DrilldownDrawer({
                                 scope: tx.sub_merchant_key ? "sub_merchant" : "auto",
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                           >
                             <BookmarkCheck className="h-3 w-3" />
                             记住当前分类「{tx.category}」

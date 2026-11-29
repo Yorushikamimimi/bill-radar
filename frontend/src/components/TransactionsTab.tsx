@@ -207,7 +207,7 @@ export function TransactionsTab({
   return (
     <div className="space-y-4">
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-[22px] bg-slate-50 p-4">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
@@ -410,7 +410,7 @@ export function TransactionsTab({
 
             <div className="flex-1 space-y-4 overflow-y-auto bg-slate-50 p-5 text-xs">
               {/* Transaction Metadata Summary */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-[22px] bg-slate-50 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900">
@@ -473,7 +473,7 @@ export function TransactionsTab({
 
               {/* Category & Rule Correction Editor */}
               {selected.direction === "expense" && (
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                <div className="space-y-3 rounded-[22px] bg-slate-50 p-4">
                   <div className="font-semibold text-slate-800">快速改类与规则修正</div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -553,7 +553,7 @@ export function TransactionsTab({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleClearOverride(selected)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
                       >
                         <Undo2 className="h-3.5 w-3.5" />
                         恢复自动分类
@@ -568,7 +568,7 @@ export function TransactionsTab({
                           onClick={() =>
                             void handleDeleteMatchedMerchantRule(selected.matched_merchant_rule_id!)
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           删除此记忆规则
@@ -578,7 +578,7 @@ export function TransactionsTab({
                     <button
                       type="button"
                       onClick={() => setKwFormOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                     >
                       <Tag className="h-3.5 w-3.5 text-indigo-600" />
                       按关键词新建规则
@@ -694,7 +694,7 @@ export function TransactionsTab({
               )}
 
               {/* Rule Trace Audit */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-[22px] bg-slate-50 p-4">
                 <div className="mb-2 font-semibold text-slate-700">命中规则轨迹</div>
                 {selected.rule_trace.length === 0 ? (
                   <div className="rounded-xl bg-slate-50 p-3 text-slate-500">

@@ -35,7 +35,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
       </div>
 
       {pending.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+        <div className="rounded-[22px] bg-slate-50 p-10 text-center shadow-xs">
           <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-emerald-500" />
           <p className="text-sm font-semibold text-slate-900">全部灰色账目已复核完毕</p>
           <p className="mt-1 text-xs text-slate-500">当前净花销统计已达到 100% 确定状态</p>
@@ -45,7 +45,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
           {pending.map((item) => (
             <div
               key={item.link_key}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              className="yd-rise rounded-[22px] bg-slate-50 p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -64,7 +64,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
 
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {item.primary_tx && (
-                  <div className="rounded-xl bg-slate-50 p-3 text-xs">
+                  <div className="rounded-xl bg-white p-3 text-xs">
                     <div className="font-semibold text-slate-700">主记录（保留原消费）</div>
                     <div className="mt-1 text-slate-900">
                       {item.primary_tx.raw_merchant} ·{" "}
@@ -78,7 +78,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
                   </div>
                 )}
                 {item.secondary_tx && (
-                  <div className="rounded-xl bg-slate-50 p-3 text-xs">
+                  <div className="rounded-xl bg-white p-3 text-xs">
                     <div className="font-semibold text-slate-700">关联记录（待裁决项）</div>
                     <div className="mt-1 text-slate-900">
                       {item.secondary_tx.raw_merchant} ·{" "}
@@ -98,7 +98,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
                   type="button"
                   disabled={busyKey === item.link_key}
                   onClick={() => void decide(item.link_key, "confirm")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="yd-btn !text-xs"
                 >
                   <Check className="h-4 w-4" />
                   {item.link_type === "aa_offset" ? "确认是 AA，从支出中冲减" : "确认重复，剔除此银行记录"}
@@ -107,7 +107,7 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
                   type="button"
                   disabled={busyKey === item.link_key}
                   onClick={() => void decide(item.link_key, "reject")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="yd-ghost !text-xs disabled:opacity-50"
                 >
                   <XCircle className="h-4 w-4" />
                   不是，保留独立记账
@@ -119,15 +119,15 @@ export function ReviewTab({ pending, resolved, onRefresh }: ReviewTabProps) {
       )}
 
       {resolved.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h3 className="mb-3 text-sm font-semibold text-slate-900">
+        <div className="rounded-[22px] bg-slate-50 p-5">
+          <h3 className="mb-3 text-base font-bold text-slate-900">
             已复核历史（{resolved.length} 条，可随时改判）
           </h3>
           <div className="space-y-2.5">
             {resolved.map((item) => (
               <div
                 key={item.link_key}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-2.5 text-xs"
               >
                 <div className="flex-1 text-slate-700">
                   <span className="mr-2 font-semibold">

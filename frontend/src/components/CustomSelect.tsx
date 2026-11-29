@@ -139,7 +139,7 @@ export function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50/80 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${className}`}
+        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-slate-800  transition hover:border-slate-300 hover:bg-slate-50/80 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${className}`}
       >
         <span className="truncate">{activeOption ? activeOption.label : placeholder}</span>
         <ChevronDown

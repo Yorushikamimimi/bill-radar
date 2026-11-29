@@ -89,7 +89,7 @@ export function CategorySelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50/80 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${className}`}
+        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-slate-800  transition hover:border-slate-300 hover:bg-slate-50/80 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${className}`}
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{value || "选择分类"}</span>
@@ -210,7 +210,7 @@ export function CategorySelect({
                       type="button"
                       disabled={submitting || !newName.trim()}
                       onClick={() => void handleCreateSubmit()}
-                      className="w-full rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
+                      className="w-full rounded-full bg-slate-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
                     >
                       {submitting ? "正在创建..." : "创建并选用"}
                     </button>

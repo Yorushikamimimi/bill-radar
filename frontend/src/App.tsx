@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  BarChart3,
-  ListChecks,
-  Radar,
-  Scale,
-  Shield,
-  Sparkles,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Clock3, Moon, Sparkles, Sun, Trash2, Upload } from "lucide-react";
 import { api } from "./api";
 import { CustomSelect } from "./components/CustomSelect";
 import { ImportModal } from "./components/ImportModal";
@@ -26,8 +17,95 @@ import type {
 } from "./types";
 
 type TabId = "overview" | "reviews" | "subscriptions" | "transactions";
+type ThemeMode = "auto" | "day" | "night";
+
+// 嵌在夜灯控制台里（?embed=1）时，日夜由控制台用 postMessage 告诉我们；单独打开时自己按时间走。
+const embedded = new URLSearchParams(window.location.search).get("embed") === "1";
+const CONSOLE_ORIGINS = new Set(["http://127.0.0.1:61702", "http://localhost:61702"]);
+const THEME_KEY = "bill-radar-theme";
+
+function isNightHour(d = new Date()): boolean {
+  const h = d.getHours();
+  return h >= 19 || h < 6; // 和控制台一样：19:00–6:00 换夜间
+}
+
+function useYedengTheme(): [ThemeMode, (m: ThemeMode) => void] {
+  const [mode, setMode] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "day" || saved === "night" || saved === "auto") return saved;
+    } catch {
+      /* 读不到就跟时间 */
+    }
+    return "auto";
+  });
+  const [consoleNight, setConsoleNight] = useState<boolean | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!embedded) return;
+    const onMsg = (e: MessageEvent) => {
+      if (!CONSOLE_ORIGINS.has(e.origin)) return;
+      const d = e.data as { type?: string; night?: boolean } | null;
+      if (d && d.type === "qy-theme" && typeof d.night === "boolean") setConsoleNight(d.night);
+    };
+    window.addEventListener("message", onMsg);
+    window.parent?.postMessage({ type: "bill-radar-ready" }, "*");
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "auto") return;
+    const id = window.setInterval(() => setTick((t) => t + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, [mode]);
+
+  useEffect(() => {
+    const night =
+      embedded && consoleNight !== null ? consoleNight : mode === "night" || (mode === "auto" && isNightHour());
+    document.documentElement.toggleAttribute("data-night", night);
+  }, [mode, consoleNight, tick]);
+
+  const update = (m: ThemeMode) => {
+    setMode(m);
+    try {
+      localStorage.setItem(THEME_KEY, m);
+    } catch {
+      /* 存不了也不影响当次 */
+    }
+  };
+  return [mode, update];
+}
+
+function ThemeSeg({ mode, onChange }: { mode: ThemeMode; onChange: (m: ThemeMode) => void }) {
+  const items: [ThemeMode, string, typeof Sun][] = [
+    ["auto", "自动", Clock3],
+    ["day", "白天", Sun],
+    ["night", "夜晚", Moon],
+  ];
+  return (
+    <div className="yd-seg" role="radiogroup" aria-label="配色">
+      {items.map(([m, label, Icon]) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={mode === m}
+          aria-pressed={mode === m}
+          title={m === "auto" ? "19:00–6:00 自动换夜间" : undefined}
+          onClick={() => onChange(m)}
+          className="!px-3 !py-1 !text-xs"
+        >
+          <Icon className="h-3 w-3" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function App() {
+  const [themeMode, setThemeMode] = useYedengTheme();
   const [tab, setTab] = useState<TabId>("overview");
   const [months, setMonths] = useState<string[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
@@ -129,135 +207,99 @@ export default function App() {
   }
 
   const hasData = (overview?.transaction_count ?? 0) > 0;
+  const subCount = subscriptions.filter((s) => s.status !== "ignored").length;
+  const tabs: { id: TabId; label: string; badge?: number; badgeMute?: boolean }[] = [
+    { id: "overview", label: "总览" },
+    { id: "reviews", label: "待复核", badge: reviews.pending.length },
+    { id: "subscriptions", label: "防刺客", badge: subCount, badgeMute: true },
+    { id: "transactions", label: "明细与证据链" },
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Top Privacy & Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <Radar className="h-5 w-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold text-slate-900">bill-radar</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                  <Shield className="h-3 w-3" />
-                  100% 本地离线 · 127.0.0.1
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500">多渠道脏账单自动清洗合并 & 订阅防刺客雷达</p>
-            </div>
+    <div className="min-h-screen">
+      <header className={`mx-auto max-w-[1180px] px-8 ${embedded ? "pt-7" : "pt-8"}`}>
+        <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
+          <div>
+            <h1 className="yd-title">
+              账<em>本</em>
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-600">
+              微信、支付宝、银行卡账单合到一起，去掉重复和冲正，算出这个月真正花了多少。
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {months.length > 0 && (
-              <CustomSelect
-                size="sm"
-                value={selectedMonth}
-                onChange={(next) => void handleMonthChange(next)}
-                options={[
-                  { value: "all", label: `全部已导入月份 (${months.length} 个月)` },
-                  ...months.map((m) => ({ value: m, label: m })),
-                ]}
-                className="min-w-44"
-              />
-            )}
-
-            <button
-              type="button"
-              onClick={() => setImportOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              导入账单
-            </button>
-
-            {hasData && (
-              <button
-                type="button"
-                onClick={() => void handleReset()}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-                title="清空本地数据库"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                清空
-              </button>
-            )}
+          <div className="ml-auto flex flex-col items-end gap-2">
+            <div className="text-right font-mono text-xs leading-relaxed text-slate-500">
+              <span className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full bg-emerald-500" />
+              <b className="font-medium text-slate-600">本地账本</b> · 127.0.0.1 · 数据只在本机
+              <br />
+              {months.length > 0 ? `已导入 ${[...months].sort()[0]} – ${[...months].sort()[months.length - 1]} · ${months.length} 个月` : "还没有导入账单"}
+            </div>
+            {!embedded && <ThemeSeg mode={themeMode} onChange={setThemeMode} />}
           </div>
         </div>
 
-        {hasData && (
-          <div className="mx-auto flex max-w-6xl gap-1 px-4">
+        <div className="mb-6 flex flex-wrap items-center gap-2.5">
+          {hasData && (
+            <div className="yd-seg" role="tablist" aria-label="账本页面">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-pressed={tab === t.id}
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                  {t.badge !== undefined && t.badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 font-mono text-[11px] font-semibold leading-[18px] ${
+                        t.badgeMute ? "bg-slate-200 text-slate-600" : "bg-amber-500 text-white"
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex-1" />
+          {months.length > 0 && (
+            <CustomSelect
+              size="sm"
+              value={selectedMonth}
+              onChange={(next) => void handleMonthChange(next)}
+              options={[
+                { value: "all", label: `全部月份（${months.length} 个月）` },
+                ...months.map((m) => ({ value: m, label: m })),
+              ]}
+              className="min-w-44"
+            />
+          )}
+          <button type="button" onClick={() => setImportOpen(true)} className="yd-btn">
+            <Upload className="h-3.5 w-3.5" />
+            导入账单
+          </button>
+          {hasData && (
             <button
               type="button"
-              onClick={() => setTab("overview")}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                tab === "overview"
-                  ? "border-slate-900 text-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+              onClick={() => void handleReset()}
+              className="yd-ghost danger"
+              title="清空本地数据库"
             >
-              <BarChart3 className="h-4 w-4" />
-              净花销总览
+              <Trash2 className="h-3.5 w-3.5" />
+              清空
             </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("reviews")}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                tab === "reviews"
-                  ? "border-slate-900 text-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Scale className="h-4 w-4" />
-              10秒待复核
-              {reviews.pending.length > 0 && (
-                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {reviews.pending.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("subscriptions")}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                tab === "subscriptions"
-                  ? "border-slate-900 text-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Radar className="h-4 w-4" />
-              防刺客雷达
-              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">
-                {subscriptions.filter((s) => s.status !== "ignored").length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("transactions")}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                tab === "transactions"
-                  ? "border-slate-900 text-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <ListChecks className="h-4 w-4" />
-              全量明细与证据链
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-[1180px] px-8 pb-16">
         {!hasData ? (
-          <div className="mx-auto mt-10 max-w-2xl rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <div className="yd-rise mx-auto mt-6 max-w-2xl rounded-3xl bg-slate-50 p-10 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-900">
               <Upload className="h-7 w-7" />
             </div>
             <h1 className="text-xl font-bold text-slate-900">把账单拖进来，1 分钟算清真实净花销</h1>
@@ -269,7 +311,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setImportOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+                className="yd-btn"
               >
                 <Upload className="h-4 w-4" />
                 拖拽 / 扫描本地账单文件
@@ -278,9 +320,9 @@ export default function App() {
                 type="button"
                 disabled={busyDemo}
                 onClick={() => void handleLoadDemo()}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                className="yd-ghost"
               >
-                <Sparkles className="h-4 w-4 text-emerald-600" />
+                <Sparkles className="h-4 w-4 text-indigo-600" />
                 {busyDemo ? "正在加载模拟账单..." : "先用 3 个月假数据体验一下"}
               </button>
             </div>

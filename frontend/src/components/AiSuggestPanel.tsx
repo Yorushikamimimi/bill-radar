@@ -190,7 +190,7 @@ export function AiSuggestPanel({ categories, customCategories, onCreateCategory,
                     type="button"
                     disabled={busy}
                     onClick={() => void handleReject(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" />
                     忽略

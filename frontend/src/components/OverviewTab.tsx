@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -9,7 +9,6 @@ import {
   Cell,
 } from "recharts";
 import {
-  ArrowDownRight,
   Ban,
   BookmarkCheck,
   ChevronDown,
@@ -23,7 +22,6 @@ import {
   Store,
   Target,
   Trash2,
-  TrendingUp,
 } from "lucide-react";
 import { api, formatCny, formatMoney } from "../api";
 import type {
@@ -32,6 +30,7 @@ import type {
   LargeExpenseItem,
   MerchantRuleItem,
   OverviewData,
+  WaterfallStep,
 } from "../types";
 import { AiSuggestPanel } from "./AiSuggestPanel";
 import { CategorySelect } from "./CategorySelect";
@@ -63,6 +62,114 @@ const THRESHOLD_OPTIONS: { label: string; cents: number }[] = [
   { label: "≥¥500", cents: 50000 },
   { label: "≥¥1000", cents: 100000 },
 ];
+
+const YD_TOOLTIP: React.CSSProperties = {
+  background: "var(--card)",
+  border: "1px solid var(--line)",
+  borderRadius: 12,
+  fontSize: 12,
+  color: "var(--ink)",
+};
+
+const DEDUCT_SHADES = [
+  "var(--late)",
+  "color-mix(in srgb, var(--late) 72%, var(--bg))",
+  "color-mix(in srgb, var(--late) 48%, var(--bg))",
+  "color-mix(in srgb, var(--late) 30%, var(--bg))",
+  "color-mix(in srgb, var(--late) 18%, var(--bg))",
+];
+
+/**
+ * 「钱是怎么算出来的」：一根完整长条代表原始账单，黑色是真实净花销，后面一段段橙色是扣掉的；
+ * 下面一张明细表写清每一项金额和占比。（v1 用瀑布柱，扣减项太小看不清，11-29 本人指出后改成这样）
+ */
+function MoneyBar({ steps }: { steps: WaterfallStep[] }) {
+  const total = steps.find((s) => s.kind === "total");
+  const net = steps.find((s) => s.kind === "net");
+  const deducts = steps.filter((s) => s.kind === "deduct" && s.cents !== 0);
+  const raw = Math.abs(total?.cents ?? 0);
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    setGrown(false);
+    const id = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(id);
+  }, [raw, net?.cents]);
+  if (!raw || !net) return <p className="text-xs text-slate-500">这个月还没有账单</p>;
+  const pct = (c: number) => (Math.abs(c) / raw) * 100;
+  const segs = [
+    { name: net.step, cents: net.cents, color: "var(--ink)" },
+    ...deducts.map((d, i) => ({ name: d.step, cents: d.cents, color: DEDUCT_SHADES[i % DEDUCT_SHADES.length] })),
+  ];
+  return (
+    <div className="rounded-[22px] bg-slate-50 px-5 py-5">
+      <div className="mb-4 flex h-[30px] overflow-hidden rounded-[10px] bg-slate-200" role="img" aria-label="原始账单构成">
+        {segs.map((sg, i) => (
+          <span
+            key={sg.name}
+            title={`${sg.name} ${formatCny(Math.abs(sg.cents))}`}
+            style={{
+              width: grown ? `${pct(sg.cents)}%` : 0,
+              background: sg.color,
+              transition: `width .9s var(--ease) ${120 + i * 140}ms`,
+              boxShadow: i ? "inset 2px 0 0 var(--soft)" : undefined,
+            }}
+          />
+        ))}
+      </div>
+      <div className="grid text-[13.5px]">
+        <div className="grid grid-cols-[12px_1fr_auto_56px] items-center gap-2.5 py-1.5">
+          <i className="h-3 w-3 rounded-[3px] bg-slate-200" />
+          <span>{total?.step ?? "原始账单合计"}</span>
+          <span className="tabular-nums text-[13px] font-semibold">{formatCny(raw)}</span>
+          <span className="tabular-nums text-right text-xs text-slate-500">100%</span>
+        </div>
+        {segs.slice(1).map((sg) => (
+          <div
+            key={sg.name}
+            className="grid grid-cols-[12px_1fr_auto_56px] items-center gap-2.5 border-t border-dashed border-slate-200 py-1.5"
+          >
+            <i className="h-3 w-3 rounded-[3px]" style={{ background: sg.color }} />
+            <span>减 {sg.name.replace(/^[−\-–—]\s*/, "").replace(/^(剔除|减去)/, "")}</span>
+            <span className="tabular-nums text-[13px] font-semibold">−{formatCny(Math.abs(sg.cents))}</span>
+            <span className="tabular-nums text-right text-xs text-slate-500">{pct(sg.cents).toFixed(1)}%</span>
+          </div>
+        ))}
+        <div className="grid grid-cols-[12px_1fr_auto_56px] items-center gap-2.5 border-t border-slate-400 py-1.5 font-bold">
+          <i className="h-3 w-3 rounded-[3px] bg-slate-900" />
+          <span>{net.step}</span>
+          <span className="tabular-nums text-[15px]">{formatCny(net.cents)}</span>
+          <span className="tabular-nums text-right text-xs font-normal text-slate-500">{pct(net.cents).toFixed(1)}%</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 金额从上一个值滚到新值（约 0.9 秒，缓出），用户偏好减少动效时直接显示。 */
+function CountUp({ cents, whole = false }: { cents: number; whole?: boolean }) {
+  const [shown, setShown] = useState(cents);
+  const fromRef = useRef(0);
+  useEffect(() => {
+    const from = fromRef.current;
+    fromRef.current = cents;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || from === cents) {
+      setShown(cents);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 900);
+      const e = 1 - Math.pow(1 - p, 3);
+      setShown(Math.round(from + (cents - from) * e));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [cents]);
+  if (whole) return <>{`¥${Math.round(shown / 100).toLocaleString("zh-CN")}`}</>;
+  return <>{formatCny(shown)}</>;
+}
 
 export function OverviewTab({
   overview,
@@ -104,13 +211,6 @@ export function OverviewTab({
 
   const assignableCategories = categoriesList.filter((c) => c !== "其他消费");
   const defaultQuickCategory = assignableCategories[0] || "餐饮与外卖";
-
-  const waterfallChartData = overview.waterfall.map((w) => ({
-    name: w.step,
-    amountYuan: Number((Math.abs(w.cents) / 100).toFixed(2)),
-    rawCents: w.cents,
-    kind: w.kind,
-  }));
 
   const categoryChartData = overview.categories
     .filter((c) => c.cents > 0)
@@ -281,70 +381,76 @@ export function OverviewTab({
 
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="text-xs font-medium text-slate-500">
-            {selectedMonth === "all" ? "全部周期真实净花销" : `${selectedMonth} 真实净花销`}
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCny(overview.net_expense_cents)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            原始总额 {formatCny(overview.raw_expense_cents)}
+      {/* KPI Cards：控制台速览格 */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
+        <div className="yd-tile hero">
+          <span className="yd-tile-hd" style={{ ["--dot" as string]: "var(--mint)" }}>
+            <i />
+            {selectedMonth === "all" ? "全部月份 · 真实净花销" : `${selectedMonth} · 真实净花销`}
+          </span>
+          <b className="yd-big">
+            <CountUp cents={overview.net_expense_cents} />
+          </b>
+          <small className="tabular-nums">
+            原始 {formatCny(overview.raw_expense_cents)}
             {overview.excluded_fixed_large_cents > 0 &&
               ` · 已隐藏固定大额 ${formatCny(overview.excluded_fixed_large_cents)}`}
-          </div>
+          </small>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="text-xs font-medium text-slate-500">已剔除水分 / 重复 / 冲正</div>
-          <div className="mt-2 flex items-baseline gap-1.5 text-2xl font-bold text-emerald-700 tabular-nums">
-            <ArrowDownRight className="h-5 w-5" />
-            {formatCny(overview.excluded_total_cents)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            重复 {formatCny(overview.excluded_dup_cents)} · 退款/AA{" "}
-            {formatCny(overview.refund_and_aa_offset_cents)}
-            {overview.excluded_user_cents > 0 &&
-              ` · 非消费 ${formatCny(overview.excluded_user_cents)}`}
-          </div>
+        <div className="yd-tile" style={{ ["--i" as string]: 1 }}>
+          <span className="yd-tile-hd">
+            <i />
+            已剔除
+          </span>
+          <b className="yd-big">
+            <CountUp cents={overview.excluded_total_cents} />
+          </b>
+          <small className="tabular-nums">
+            重复 {formatCny(overview.excluded_dup_cents)} · 退款/AA {formatCny(overview.refund_and_aa_offset_cents)}
+            {overview.excluded_user_cents > 0 && ` · 非消费 ${formatCny(overview.excluded_user_cents)}`}
+          </small>
         </div>
 
         <button
           type="button"
           onClick={onJumpToReviews}
-          className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition hover:border-amber-300 hover:bg-amber-50/40"
+          className="yd-tile"
+          style={{ ["--i" as string]: 2, ["--dot" as string]: "var(--late)" }}
         >
-          <div className="text-xs font-medium text-slate-500">10 秒待复核项</div>
-          <div className="mt-2 text-2xl font-bold text-amber-600 tabular-nums">
-            {overview.pending_review_count} 条
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {overview.pending_review_count > 0
-              ? "点击立即一键确认 AA/微差重复 →"
-              : "灰色账目已全部复核完毕"}
-          </div>
+          <span className="yd-tile-hd">
+            <i />
+            等你复核
+          </span>
+          <b className={`yd-big ${overview.pending_review_count > 0 ? "" : "text-slate-500"}`}>
+            {overview.pending_review_count}
+          </b>
+          <small>
+            {overview.pending_review_count > 0 ? "拿不准的，点进去 10 秒搞定 →" : "都复核完了"}
+          </small>
         </button>
 
         <button
           type="button"
           onClick={onJumpToSubs}
-          className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition hover:border-rose-300 hover:bg-rose-50/40"
+          className="yd-tile"
+          style={{ ["--i" as string]: 3, ["--dot" as string]: "var(--stop)" }}
         >
-          <div className="text-xs font-medium text-slate-500">订阅刺客年化估算</div>
-          <div className="mt-2 text-2xl font-bold text-rose-600 tabular-nums">
-            {formatCny(overview.active_subscriptions_annual_cents)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            当前 {overview.active_subscriptions_count} 项活跃 · 约{" "}
-            {formatCny(overview.active_subscriptions_monthly_cents)}/月
-          </div>
+          <span className="yd-tile-hd">
+            <i />
+            订阅年化
+          </span>
+          <b className="yd-big text-rose-600">
+            <CountUp cents={overview.active_subscriptions_annual_cents} whole />
+          </b>
+          <small className="tabular-nums">
+            {overview.active_subscriptions_count} 项在扣 · 约 {formatCny(overview.active_subscriptions_monthly_cents)}/月 →
+          </small>
         </button>
       </div>
 
       {/* Controls & Export Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-1">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
             <input
@@ -379,18 +485,74 @@ export function OverviewTab({
         <div className="flex items-center gap-2">
           <a
             href={`/api/export/markdown?month=${encodeURIComponent(overview.month)}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="yd-ghost !text-xs"
           >
             <Download className="h-3.5 w-3.5" />
-            导出 Markdown 月报
+            Markdown 月报
           </a>
           <a
             href={`/api/export/csv?month=${encodeURIComponent(overview.month)}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
+            className="yd-ghost !text-xs"
           >
             <Download className="h-3.5 w-3.5" />
-            导出清洗明细 CSV
+            明细 CSV
           </a>
+        </div>
+      </div>
+
+      {/* Cross-Month Trend & 算账长条 */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        <div className="yd-rise rounded-[22px] bg-slate-50 p-5" style={{ ["--i" as string]: 4 }}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="yd-h2 !mb-0">
+              <h3>跨月趋势</h3>
+              <small>点柱子切到那个月</small>
+            </div>
+            <CustomSelect
+              size="sm"
+              value={trendCat}
+              onChange={setTrendCat}
+              options={[
+                { value: "all", label: "全部净花销" },
+                ...categoriesList.map((cat) => ({ value: cat, label: cat })),
+              ]}
+              className="min-w-36"
+            />
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={trendChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={48} />
+                <Tooltip
+                  cursor={{ fill: "var(--hover)" }}
+                  contentStyle={YD_TOOLTIP}
+                  formatter={(value: number) => [
+                    `¥${value.toFixed(2)}`,
+                    trendCat === "all" ? "真实净花销" : trendCat,
+                  ]}
+                />
+                <Bar dataKey="amountYuan" radius={[10, 10, 4, 4]} maxBarSize={64} className="cursor-pointer">
+                  {trendChartData.map((entry) => (
+                    <Cell
+                      key={entry.month}
+                      className={selectedMonth === entry.month ? "yd-bar-on" : "yd-bar"}
+                      cursor="pointer"
+                      onClick={() => void onSelectMonth(entry.month)}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="yd-rise" style={{ ["--i" as string]: 5 }}>
+          <div className="yd-h2">
+            <h3>钱是怎么算出来的</h3>
+            <small>整根是原始账单，扣掉的部分标橙</small>
+          </div>
+          <MoneyBar steps={overview.waterfall} />
         </div>
       </div>
 
@@ -414,7 +576,7 @@ export function OverviewTab({
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">未分类大户速清（认领一次，永久记住）</h3>
+                  <h3 className="text-base font-bold text-slate-900">未分类大户速清（认领一次，永久记住）</h3>
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">
                     剩余 {overview.unclassified_share_pct}% · {formatCny(overview.unclassified_total_cents)}
                   </span>
@@ -481,7 +643,7 @@ export function OverviewTab({
                       <button
                         type="button"
                         onClick={() => openMerchantDrawer(u.norm_merchant, u.sample_raw_merchant)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 font-medium text-amber-800 hover:bg-amber-100"
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-medium text-amber-800 hover:bg-amber-100"
                       >
                         展开按子店归类 →
                       </button>
@@ -524,8 +686,8 @@ export function OverviewTab({
 
       {/* Interactive Category Distribution & Budget Progress */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-          <h3 className="mb-1 text-sm font-semibold text-slate-900">消费分类净花销分布（可点击下钻）</h3>
+        <div className="rounded-[22px] bg-slate-50 p-5 lg:col-span-6">
+          <h3 className="mb-1 text-base font-bold text-slate-900">消费分类净花销分布（可点击下钻）</h3>
           <p className="mb-4 text-xs text-slate-500">
             点击任意分类柱子或右侧条目，立即展开该分类的每笔消费与改类抽屉
           </p>
@@ -543,7 +705,7 @@ export function OverviewTab({
                   {categoryChartData.map((entry) => (
                     <Cell
                       key={entry.name}
-                      fill={entry.name === "其他消费" ? "#f59e0b" : "#0ea5e9"}
+                      className={entry.name === "其他消费" ? "yd-bar-late" : "yd-bar-on"}
                       cursor="pointer"
                       onClick={() => openCategoryDrawer(entry.name)}
                     />
@@ -554,10 +716,10 @@ export function OverviewTab({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
+        <div className="rounded-[22px] bg-slate-50 p-5 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+              <h3 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
                 <Target className="h-4 w-4 text-sky-600" />
                 分类明细与月预算红线
               </h3>
@@ -686,10 +848,10 @@ export function OverviewTab({
 
       {/* Large Expenses Top Board & Top Merchants Board */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <div className="rounded-[22px] bg-slate-50 p-5 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+              <h3 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
                 <Flame className="h-4 w-4 text-rose-500" />
                 大额支出 Top 榜
               </h3>
@@ -816,8 +978,8 @@ export function OverviewTab({
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
-          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+        <div className="rounded-[22px] bg-slate-50 p-5 lg:col-span-5">
+          <h3 className="mb-1 flex items-center gap-1.5 text-base font-bold text-slate-900">
             <Store className="h-4 w-4 text-emerald-600" />
             商户花钱 Top 10
           </h3>
@@ -860,103 +1022,12 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* Cross-Month Trend & Waterfall Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                <TrendingUp className="h-4 w-4 text-emerald-600" />
-                按月花销趋势对比
-              </h3>
-              <p className="text-xs text-slate-500">点击月份柱子可切换该月总览（全部净花销或单一分类）</p>
-            </div>
-            <CustomSelect
-              size="sm"
-              value={trendCat}
-              onChange={setTrendCat}
-              options={[
-                { value: "all", label: "全部净花销" },
-                ...categoriesList.map((cat) => ({ value: cat, label: cat })),
-              ]}
-              className="min-w-36"
-            />
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trendChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip
-                  formatter={(value: number) => [
-                    `¥${value.toFixed(2)}`,
-                    trendCat === "all" ? "真实净花销" : trendCat,
-                  ]}
-                />
-                <Bar dataKey="amountYuan" radius={[6, 6, 0, 0]} className="cursor-pointer">
-                  {trendChartData.map((entry) => (
-                    <Cell
-                      key={entry.month}
-                      fill={selectedMonth === entry.month ? "#0f172a" : "#10b981"}
-                      cursor="pointer"
-                      onClick={() => void onSelectMonth(entry.month)}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h3 className="mb-1 text-sm font-semibold text-slate-900">真实净花销算账瀑布</h3>
-          <p className="mb-4 text-xs text-slate-500">
-            从原始流水总额逐步减去还款、跨渠道重复、退款/AA 与人工剔除，一眼看清钱是怎么算出来的
-          </p>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={waterfallChartData} margin={{ top: 8, right: 12, left: 0, bottom: 20 }}>
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11 }}
-                  interval={0}
-                  angle={-12}
-                  textAnchor="end"
-                  height={52}
-                />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip
-                  formatter={(value: number, _name: string, item: { payload?: { rawCents?: number } }) => {
-                    const c = item?.payload?.rawCents ?? Math.round(value * 100);
-                    return [formatCny(c), "金额"];
-                  }}
-                />
-                <Bar dataKey="amountYuan" radius={[6, 6, 0, 0]}>
-                  {waterfallChartData.map((entry, idx) => (
-                    <Cell
-                      key={idx}
-                      fill={
-                        entry.kind === "total"
-                          ? "#64748b"
-                          : entry.kind === "deduct"
-                          ? "#10b981"
-                          : "#0f172a"
-                      }
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
       {/* Offline FX Rates Panel */}
       {fxEntries.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-[22px] bg-slate-50 p-5">
           <div className="mb-3 flex items-center gap-2">
             <Coins className="h-4 w-4 text-slate-600" />
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-base font-bold text-slate-900">
               离线参考汇率面板（未带银行人民币入账金额的外币消费）
             </h3>
           </div>
@@ -1002,7 +1073,7 @@ export function OverviewTab({
       )}
 
       {/* Saved Custom Categories, Keyword Rules & Merchant Memory Rules Manager */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="rounded-[22px] bg-slate-50 p-5">
         <button
           type="button"
           onClick={() => setRulesExpanded((v) => !v)}
@@ -1090,7 +1161,7 @@ export function OverviewTab({
                   type="button"
                   disabled={saving || !newKeyword.trim()}
                   onClick={() => void handleAddKeywordRule()}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                  className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
                 >
                   添加规则
                 </button>
