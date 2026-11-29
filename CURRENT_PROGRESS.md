@@ -1,22 +1,26 @@
 # bill-radar 当前进度与验收追踪（CURRENT_PROGRESS.md）
 
-> **当前阶段**：`Phase 2.1 (v2.1 体验打磨、语义扩充、本地 Git 归档及只读问答 Agent 规范) 已完成`  
-> **最后更新**：2026-11-23
+> **当前阶段**：`v2.1 + 本地服务安全加固，已公开到 GitHub`  
+> **最后更新**：2026-11-29
 > **协作登记**：项目起于反重力（Antigravity）开发至 v2.1；2026-11-29 起 Claude 桌面版 Code 本对话为 Claude 侧主控（管方向、讨论、验收）。
 
 ---
 
 ## 1. 当前状态与本地启动方式
 
-- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **31 项**自动化测试与前端生产构建均已通过，服务已在本地后台常驻运行（每次迭代由 Agent 自动重启生效）。
-- **本地后台常驻访问**：
-  - 当前后台服务监听 `http://127.0.0.1:18765`（100% 本地离线，不连接外部网络；后续代码更新后由 Agent 自动构建并重启服务，用户只需刷新页面即可）；若需手动启动，可执行：
+- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **34 项**自动化测试通过（前端未构建时页面托管测试自动跳过）。2026-11-29 补了本地服务安全加固：静态文件路径穿越、跨站改写请求、DNS 重绑定均已拦截，API 请求串行访问数据库。
+- **本地启动**：
+  - 2026-11-29 核对时 `18765` 上没有在跑的服务（不再是常驻状态）；需要时手动启动，监听 `http://127.0.0.1:18765`：
   ```bash
   uv run bill-radar   # 在项目根目录执行
   ```
   （若 `18765` 被占用会自动顺延到下一个空闲本地端口，也可通过 `uv run bill-radar --port <端口>` 手动指定；服务启动时会自动兼容迁移旧库并重算规则）。
-- **已严格遵守约束**：已完成本地 Git 初始化与 v2.1 基准提交（`main` 分支，无 remote、未 push）；未加载任何个人真实账单或外部 Obsidian 档案库；未新增任何未经审批的 Python / npm 依赖。
+- **仓库**：公开仓库 <https://github.com/Yorushikamimimi/bill-radar>（`main`，MIT）。2026-11-29 发布检查：当前文件与全部历史未见密钥、真实账单；旧提交 `1e6e7cb` 里有本机路径 `/Users/yang`，本人同意保留。
+- **已严格遵守约束**：未加载任何个人真实账单或外部 Obsidian 档案库；未新增任何未经审批的 Python / npm 依赖。
 - **后续可选迭代**：
+  - 全量重算耗时随数据量超线性增长（合成数据：2016 条 0.33 秒、6000 条 2.51 秒），数据多了要改增量重算；
+  - 大文件拆分（`OverviewTab.tsx` 1185 行，`pipeline.py`、`routes.py` 各约 800 行）；
+  - 本地 Ollama 辅助分类：方向讨论中，未拍板（隐私守卫目前禁止任何网络调用，接入要先定 localhost 例外）；
   - 实测真实账单在 12 类词库 + 速清记忆规则下的分类覆盖率，补充更细分的长尾商户词；
   - 结合实际自然语言消费提问反馈，持续微调 `prompts/bill_qa_agent.md` 与 `bill_radar.qa_query` 查询参数。
 
@@ -74,7 +78,7 @@ uv run pytest -v
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
 
-- **最近实测结果（2026-11-23）**：
+- **最近实测结果（2026-11-29）**：`uv run pytest` 34 passed；干净导出副本 33 passed + 1 skipped（未构建前端）；`generate_fixtures.py --check` 通过。以下为 11-23 记录：
   - `uv run python tests/generate_fixtures.py --check`：通过（5 个合成样本与 `golden_truth.json` 确定性一致）
   - `uv run pytest -v`：**31 passed**（`test_privacy_guard.py` 4/4、`test_parsers.py` 5/5、`test_reconcile_engine.py` 2/2、`test_subscriptions.py` 2/2、`test_api_e2e.py` 3/3、`test_v2_features.py` 10/10、`test_qa_query.py` 5/5）
   - `pnpm --dir frontend typecheck && pnpm --dir frontend build`：通过（`tsc --noEmit` 零报错，Vite 成功产出 `frontend/dist`）
@@ -94,6 +98,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 | 2026-11-23 | v2.1-edit | 修复全量明细表滚动后右侧详情空白及金额列裁切（改用全宽表 + 视口固定滑出抽屉 + 行内直接改类）；新增自定义关键词规则（`keyword_category_rules` / `C2c`）、`tx_type` 降权优先匹配商品/商户、`U3 force_expense` 误剔除恢复计入，以及总览页关键词/商户规则直改能力；全量自验通过（26 passed）。 |
 | 2026-11-23 | v2.1-git | 完成本地 Git 仓库初始化（`main` 分支，无 remote、未 push）、`.gitignore` 隐私规则强化（覆盖 `*.sqlite*`、`-wal`/`-shm`、日志、月报与导出明细）及 v2.1 基准初始提交（`1e6e7cb`）。 |
 | 2026-11-23 | v2.1-qa | 新增 `LedgerRepository(..., readonly=True)`（`mode=ro` + `PRAGMA query_only = ON`）与严格只读离线查询 CLI `backend/bill_radar/qa_query.py`（`summary` / `transactions` / `inspect` / `merchants`）；维护账单问答唯一规范提示词 `prompts/bill_qa_agent.md` 与工作区 Skill `.agents/skills/bill-qa/SKILL.md`，强制执行「先读整理摘要 → 再查完整原账 → 透明口径回答」两阶段工作流；补充 5 项全合成测试并全部通过（31 passed）。 |
+| 2026-11-29 | 安全+公开 | Claude 主控：修复路径穿越／跨站改写／DNS 重绑定并加 API 串行锁（新增 `test_security.py`）；去掉 httpx 弃用提醒；文档改相对路径；新增 README 与 MIT；建公开仓库并推送。 |
 
 ---
 
