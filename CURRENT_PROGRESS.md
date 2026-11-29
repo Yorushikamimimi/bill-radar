@@ -6,9 +6,23 @@
 
 ---
 
+## 0. 停点（2026-11-29，Claude 主控）
+
+- **在做什么**：本地模型兜底分类。规则认不出的商户，本人点按钮后才问本机 Ollama（默认 Qwen3.5-9B），本人点「采纳」才写进商户记忆，重算不调模型。
+- **做到哪一步**：功能已做完并跑通，等本人看界面拍板后提交。
+  - 后端：`engine/local_llm.py`（只连 127.0.0.1，临时启停 Ollama、用完卸载模型）、`engine/ai_suggest.py`、`ai_category_suggestions` 表、`/api/ai/*` 五个接口；
+  - 前端：新组件 `AiSuggestPanel.tsx`，挂在总览「未分类大户速清」展开区（按钮、计时进度条、建议列表可改类再采纳／忽略）；
+  - 验证：39 项测试全过，typecheck、build 通过；临时库（演示数据 + 3 个改名商户）连真实 Ollama 跑通：青禾小馆→餐饮与外卖，个人名和公司名模型如实答拿不准；采纳后规则生效、该商户离开未分类列表；跑完 `/api/ps` 为空，模型已卸载。
+- **下一步**：本人看效果 → 确认后提交（推送前再问）；不满意按意见改。预览：ego 第 24 号 Space，`http://127.0.0.1:18799`（临时库，脚本在本对话 scratchpad 的 `ai_preview.py`）。
+- **本人已拍板未落库**：无（「只在用时开 Ollama」已写进 DESIGN 7.2）。
+- **未提交改动（都是本对话的）**：
+  - 修改：`api/routes.py`、`db/repository.py`、`db/schema.py`、`tests/test_privacy_guard.py`、`frontend/src/{api.ts,types.ts,index.css,components/OverviewTab.tsx}`、`README.md`、`DESIGN.md`、`CURRENT_PROGRESS.md`；
+  - 新增：`engine/local_llm.py`、`engine/ai_suggest.py`、`tests/test_ai_suggest.py`、`frontend/src/components/AiSuggestPanel.tsx`。
+- **别碰的东西**：`data/` 里的真实账本；本机 Ollama 里的其他模型（`nomic-embed-text` 可能有别的项目在用）。
+
 ## 1. 当前状态与本地启动方式
 
-- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **34 项**自动化测试通过（前端未构建时页面托管测试自动跳过）。2026-11-29 补了本地服务安全加固：静态文件路径穿越、跨站改写请求、DNS 重绑定均已拦截，API 请求串行访问数据库。
+- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **39 项**自动化测试通过（前端未构建时页面托管测试自动跳过）。2026-11-29 补了本地服务安全加固：静态文件路径穿越、跨站改写请求、DNS 重绑定均已拦截，API 请求串行访问数据库。
 - **本地启动**：
   - 2026-11-29 核对时 `18765` 上没有在跑的服务（不再是常驻状态）；需要时手动启动，监听 `http://127.0.0.1:18765`：
   ```bash
