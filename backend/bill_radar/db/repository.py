@@ -19,8 +19,26 @@ def _utc_now_iso() -> str:
 class LedgerRepository:
     """Manages local SQLite connection, idempotent imports, overrides, and queries."""
 
-    def __init__(self, db_path: Path | str) -> None:
+    def __init__(self, db_path: Path | str, *, readonly: bool = False) -> None:
         self.db_path = Path(db_path)
+        self.readonly = readonly
+        if readonly:
+            if not self.db_path.exists():
+                raise FileNotFoundError(f"账本数据库不存在：{self.db_path}")
+            ro_uri = f"{self.db_path.resolve().as_uri()}?mode=ro"
+            conn = sqlite3.connect(ro_uri, uri=True, check_same_thread=False)
+            conn.row_factory = sqlite3.Row
+            try:
+                conn.execute("PRAGMA query_only = ON;")
+                conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+            except sqlite3.OperationalError:
+                conn.close()
+                conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
+                conn.row_factory = sqlite3.Row
+                conn.execute("PRAGMA query_only = ON;")
+            self.conn = conn
+            return
+
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row

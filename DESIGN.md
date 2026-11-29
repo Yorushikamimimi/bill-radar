@@ -349,3 +349,18 @@ uv run pytest tests/test_privacy_guard.py -v
 # 4. 前端类型检查与离线生产构建
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+---
+
+## 11. 只读个人账单问答 Agent 工作流（Bill Q&A Agent）
+
+为支持用户在仅导入存档、尚未在界面完成全部分类整理时直接向 AI 提问个人消费与账务细节，系统提供了一套 100% 本地离线、严格只读的问答支撑层：
+
+1. **提示词规范与 Workspace Skill（`prompts/bill_qa_agent.md` + `.agents/skills/bill-qa/SKILL.md`）**：
+   - 将 `prompts/bill_qa_agent.md` 作为唯一提示词职责来源，定义**强制三段式问答流程**：
+     - **阶段一（先读项目整理摘要）**：先核查已导入月份、渠道范围、净花销拆解瀑布、预充值/固定大额开关状态、分类与预算概况、订阅雷达及待复核项；
+     - **阶段二（再独立核查完整已有账单）**：拉取完整流水与原始字段（`raw_merchant`、`product`、`raw_remark`、`tx_type`、`payment_method`、`accounting_role`），亲自排查 `其他消费` 藏匿项、误归类、聚合平台（美团/淘宝/拼多多/京东等）真实子店与退款/重复边界，涉及重归类累加一律基于整形“分”计算，禁止心算；
+     - **阶段三（四段透明交底回答）**：依次给出直接结论、数据范围与口径说明、关键依据明细及简短附带提醒。
+2. **物理只读仓储模式与离线查询 CLI（`LedgerRepository(..., readonly=True)` + `backend/bill_radar/qa_query.py`）**：
+   - `LedgerRepository` 支持 `readonly=True`：优先使用 SQLite `?mode=ro` URI 打开（若遇未 checkpoint 的 WAL 环境则安全回退普通只读连接）并强制执行 `PRAGMA query_only = ON;` 与禁止调用 `init_db()`，物理阻断任何写操作。
+   - `python -m bill_radar.qa_query` 提供 `summary`、`transactions`、`inspect`、`merchants` 四个只读子命令，无论本机 Web 服务是否运行均可直接输出精简 TSV（首行附 `# summary:` 整数统计）或完整 JSON，并严格通过 `tests/test_privacy_guard.py` 无网守卫校验。
