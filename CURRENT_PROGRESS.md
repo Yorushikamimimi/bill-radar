@@ -8,11 +8,11 @@
 
 ## 1. 当前状态与本地启动方式
 
-- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](file:///Users/yang/Workspace/SelfProject/bill-radar/prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](file:///Users/yang/Workspace/SelfProject/bill-radar/.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **31 项**自动化测试与前端生产构建均已通过，服务已在本地后台常驻运行（每次迭代由 Agent 自动重启生效）。
+- **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **31 项**自动化测试与前端生产构建均已通过，服务已在本地后台常驻运行（每次迭代由 Agent 自动重启生效）。
 - **本地后台常驻访问**：
   - 当前后台服务监听 `http://127.0.0.1:18765`（100% 本地离线，不连接外部网络；后续代码更新后由 Agent 自动构建并重启服务，用户只需刷新页面即可）；若需手动启动，可执行：
   ```bash
-  cd /Users/yang/Workspace/SelfProject/bill-radar && uv run bill-radar
+  uv run bill-radar   # 在项目根目录执行
   ```
   （若 `18765` 被占用会自动顺延到下一个空闲本地端口，也可通过 `uv run bill-radar --port <端口>` 手动指定；服务启动时会自动兼容迁移旧库并重算规则）。
 - **已严格遵守约束**：已完成本地 Git 初始化与 v2.1 基准提交（`main` 分支，无 remote、未 push）；未加载任何个人真实账单或外部 Obsidian 档案库；未新增任何未经审批的 Python / npm 依赖。
@@ -85,7 +85,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 | 日期 | 阶段 | 变更摘要 |
 | :--- | :--- | :--- |
-| 2026-11-23 | M0 | 完成开源积木调研与 5 项产品取舍拍板（1A–5A）；输出唯一架构设计文档 [DESIGN.md](file:///Users/yang/Workspace/SelfProject/bill-radar/DESIGN.md) 与进度追踪文档 [CURRENT_PROGRESS.md](file:///Users/yang/Workspace/SelfProject/bill-radar/CURRENT_PROGRESS.md)。 |
+| 2026-11-23 | M0 | 完成开源积木调研与 5 项产品取舍拍板（1A–5A）；输出唯一架构设计文档 [DESIGN.md](DESIGN.md) 与进度追踪文档 [CURRENT_PROGRESS.md](CURRENT_PROGRESS.md)。 |
 | 2026-11-23 | M1–M5 | 完成 `.gitignore` 与依赖初始化（`uv` + `pnpm`）；实现 3 个月合成假数据生成器、SQLite 6 表幂等账本、微信/支付宝/加密 ZIP/通用 CSV 解析器、R1–R7 确定性对账流水线、三层订阅防刺客雷达、Markdown/CSV 导出、FastAPI 全接口以及离线 React Web UI，并通过全量自动化验证。 |
 | 2026-11-23 | M5-fix | 排查本机 `8765` 占用后将默认端口切至空闲端口 `18765`，新增 `--port` 参数与 `127.0.0.1` 自动顺延空闲端口探测，补充端口顺延单测并全部通过（16 passed）。 |
 | 2026-11-23 | M6 (v2.0) | 升级 12 类本土生活+AI订阅词库；新增 `merchant_category_rules` / `category_budgets` 持久化表与无损启动迁移重算；实现 `non_expense`/`fixed_large` 大额与非消费标记、总览分类/商户下钻改类抽屉（`DrilldownDrawer`）、未分类大户速清、商户 Top 10、跨月趋势对比与本地 `~/Downloads` 安全扫描导入；全量自验通过（22 passed）。 |

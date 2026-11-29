@@ -17,7 +17,7 @@ description: >-
 
 ## 快速执行清单（不可跳过阶段）
 
-所有命令均在 `/Users/yang/Workspace/SelfProject/bill-radar` 下通过严格只读 CLI 执行：
+所有命令均在项目根目录下通过严格只读 CLI 执行：
 
 1. **阶段一 — 先读项目已整理好的账单摘要与口径**
    ```bash

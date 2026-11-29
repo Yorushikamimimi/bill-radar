@@ -18,14 +18,14 @@
 
 ## 二、数据源与严格只读原则
 
-- **项目根目录**：`/Users/yang/Workspace/SelfProject/bill-radar`
+- **项目根目录**：本仓库根目录（下文命令均在此执行）
 - **本地 SQLite 账本**：`data/bill_radar.db`
 
 ### 1. 首选数据源：只读离线 CLI（推荐，无论 Web 服务是否启动均可用）
 所有查询均通过 `LedgerRepository(..., readonly=True)`（SQLite只读模式 + `PRAGMA query_only = ON`）执行，保证物理只读、零副作用：
 
 ```bash
-cd /Users/yang/Workspace/SelfProject/bill-radar
+# 在项目根目录执行
 
 # 阶段一：读取项目整理的宏观概览、分类、订阅与待复核摘要
 uv run python -m bill_radar.qa_query summary --month all --format json
