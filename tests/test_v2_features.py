@@ -47,7 +47,7 @@ def test_v2_12_category_classification_coverage(tmp_path: Path) -> None:
     )
 
     app = create_app(db_path=tmp_path / "cats.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         cats_resp = client.get("/api/categories").json()
         assert len(cats_resp["categories"]) == 12
         assert cats_resp["fallback"] == "其他消费"
@@ -84,7 +84,7 @@ def test_merchant_memory_rule_and_tx_override_precedence(tmp_path: Path) -> None
     )
 
     app = create_app(db_path=tmp_path / "memory.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         client.post(
             "/api/imports",
             files=[("files", ("wechat_mem.csv", csv_bytes, "text/csv"))],
@@ -146,7 +146,7 @@ def test_non_expense_and_fixed_large_flags_and_waterfall_invariant(tmp_path: Pat
     )
 
     app = create_app(db_path=tmp_path / "flags.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         client.post(
             "/api/imports",
             files=[("files", ("wechat_flags.csv", csv_bytes, "text/csv"))],
@@ -208,7 +208,7 @@ def test_category_budgets_crud_and_overview_usage(tmp_path: Path) -> None:
     )
 
     app = create_app(db_path=tmp_path / "budgets.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         client.post(
             "/api/imports",
             files=[("files", ("wechat_budgets.csv", csv_bytes, "text/csv"))],
@@ -251,7 +251,7 @@ def test_downloads_scanner_security_and_encrypted_zip_import(tmp_path: Path) -> 
     (downloads_dir / "subdir" / "账单.csv").write_text("x,y\n1,2\n", encoding="utf-8")
 
     app = create_app(db_path=tmp_path / "dl.db", downloads_dir=downloads_dir)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         scan_default = client.get("/api/downloads/scan?show_all=false").json()
         names_default = [f["file_name"] for f in scan_default["files"]]
         assert names_default == [zip_name]
@@ -323,7 +323,7 @@ def test_startup_auto_recomputes_existing_ledger(tmp_path: Path) -> None:
         repo.close()
 
     app = create_app(db_path=db_path)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         txs = client.get("/api/transactions").json()
         assert len(txs) == 1
         assert txs[0]["category"] == "餐饮与外卖"
@@ -340,7 +340,7 @@ def test_custom_categories_crud_persistence_and_delete_cascade(tmp_path: Path) -
     )
 
     app = create_app(db_path=tmp_path / "custom_cats.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Reject duplicate built-in category
         r_builtin = client.post("/api/categories", json={"name": "餐饮与外卖"})
         assert r_builtin.status_code == 400
@@ -449,7 +449,7 @@ def test_aggregator_display_cleaning_and_sub_merchant_memory(tmp_path: Path) -> 
     )
 
     app = create_app(db_path=tmp_path / "agg.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.post(
             "/api/imports",
             files=[("files", ("wechat_agg.csv", csv_bytes, "text/csv"))],
@@ -514,7 +514,7 @@ def test_semantic_name_classification_and_pure_order_id_display(tmp_path: Path) 
     )
 
     app = create_app(db_path=tmp_path / "semantic.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.post(
             "/api/imports",
             files=[("files", ("wechat_semantic.csv", csv_bytes, "text/csv"))],
@@ -562,7 +562,7 @@ def test_keyword_rules_priority_force_expense_and_tx_type_precedence(tmp_path: P
     )
 
     app = create_app(db_path=tmp_path / "kw_rules.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.post(
             "/api/imports",
             files=[

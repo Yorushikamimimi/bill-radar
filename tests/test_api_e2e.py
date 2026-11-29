@@ -16,7 +16,7 @@ def test_full_api_workflow_e2e(tmp_path: Path) -> None:
     golden = json.loads((FIXTURES / "golden_truth.json").read_text(encoding="utf-8"))
     app = create_app(db_path=tmp_path / "e2e.db")
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # 1. Health check
         r_health = client.get("/api/health")
         assert r_health.status_code == 200
@@ -167,7 +167,7 @@ def test_full_api_workflow_e2e(tmp_path: Path) -> None:
 
 def test_serves_built_frontend_with_strict_csp(tmp_path: Path) -> None:
     app = create_app(db_path=tmp_path / "ui.db")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         r_root = client.get("/")
         assert r_root.status_code == 200
         assert "bill-radar" in r_root.text

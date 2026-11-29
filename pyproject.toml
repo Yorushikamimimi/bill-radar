@@ -2,7 +2,7 @@
 name = "bill-radar"
 version = "0.1.0"
 description = "100% local offline multi-channel personal bill reconciliation and subscription radar"
-readme = "DESIGN.md"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
@@ -34,3 +34,5 @@ packages = ["backend/bill_radar"]
 pythonpath = ["backend"]
 testpaths = ["tests"]
 addopts = "-q"
+# Starlette suggests httpx2 for TestClient; httpx stays (approved test-only dep).
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

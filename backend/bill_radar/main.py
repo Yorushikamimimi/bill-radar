@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import os
 import socket
 from contextlib import asynccontextmanager
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from bill_radar.api.routes import router
@@ -22,6 +23,38 @@ _STRICT_CSP = (
     "default-src 'self'; connect-src 'self'; img-src 'self' data:; "
     "style-src 'self' 'unsafe-inline'; script-src 'self'"
 )
+
+# Only loopback host names are accepted, which blocks DNS-rebinding attacks
+# where a malicious site re-points its own domain at 127.0.0.1.
+_ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
+_UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+def _strip_port(host: str) -> str:
+    host = host.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[: end + 1] if end != -1 else host
+    return host.rsplit(":", 1)[0] if ":" in host else host
+
+
+def _is_loopback_origin(origin: str) -> bool:
+    origin = origin.strip().lower()
+    for scheme in ("http://", "https://"):
+        if origin.startswith(scheme):
+            return _strip_port(origin[len(scheme):].split("/", 1)[0]) in _ALLOWED_HOSTS
+    return False
+
+
+def _resolve_static_file(dist_dir: Path, full_path: str) -> Path | None:
+    """Return a file inside dist_dir for full_path, or None if it escapes dist_dir."""
+    if not full_path:
+        return None
+    root = dist_dir.resolve()
+    candidate = (root / full_path).resolve()
+    if not candidate.is_relative_to(root) or not candidate.is_file():
+        return None
+    return candidate
 
 
 def create_app(
@@ -53,9 +86,25 @@ def create_app(
         lifespan=lifespan,
     )
 
+    # One shared SQLite connection serves every request, so API calls are
+    # serialized to keep a recompute from interleaving with reads or writes.
+    api_lock = asyncio.Lock()
+
     @app.middleware("http")
     async def offline_csp_middleware(request: Request, call_next):
-        response = await call_next(request)
+        if _strip_port(request.headers.get("host", "")) not in _ALLOWED_HOSTS:
+            return JSONResponse({"detail": "仅允许通过 127.0.0.1 或 localhost 访问"}, status_code=400)
+        is_api = request.url.path.startswith("/api/")
+        if is_api and request.method in _UNSAFE_METHODS:
+            origin = request.headers.get("origin")
+            fetch_site = request.headers.get("sec-fetch-site", "").lower()
+            if (origin is not None and not _is_loopback_origin(origin)) or fetch_site == "cross-site":
+                return JSONResponse({"detail": "已拒绝来自其他网站的修改请求"}, status_code=403)
+        if is_api:
+            async with api_lock:
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
         if "text/html" in response.headers.get("content-type", ""):
             response.headers["Content-Security-Policy"] = _STRICT_CSP
             response.headers["X-Content-Type-Options"] = "nosniff"
@@ -73,8 +122,8 @@ def create_app(
         async def spa_fallback(full_path: str = ""):
             if full_path.startswith("api/"):
                 return {"detail": "Not Found"}
-            candidate = dist_dir / full_path
-            if full_path and candidate.is_file():
+            candidate = _resolve_static_file(dist_dir, full_path)
+            if candidate is not None:
                 return FileResponse(candidate)
             return FileResponse(dist_dir / "index.html")
 
