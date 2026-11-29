@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from bill_radar.main import create_app
@@ -166,6 +168,10 @@ def test_full_api_workflow_e2e(tmp_path: Path) -> None:
 
 
 def test_serves_built_frontend_with_strict_csp(tmp_path: Path) -> None:
+    from bill_radar.config import FRONTEND_DIST_DIR
+
+    if not (FRONTEND_DIST_DIR / "index.html").exists():
+        pytest.skip("frontend/dist 未构建，先运行 pnpm --dir frontend build")
     app = create_app(db_path=tmp_path / "ui.db")
     with TestClient(app, base_url="http://127.0.0.1") as client:
         r_root = client.get("/")
