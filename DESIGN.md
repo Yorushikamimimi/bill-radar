@@ -366,3 +366,15 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 2. **物理只读仓储模式与离线查询 CLI（`LedgerRepository(..., readonly=True)` + `backend/bill_radar/qa_query.py`）**：
    - `LedgerRepository` 支持 `readonly=True`：优先使用 SQLite `?mode=ro` URI 打开（若遇未 checkpoint 的 WAL 环境则安全回退普通只读连接）并强制执行 `PRAGMA query_only = ON;` 与禁止调用 `init_db()`，物理阻断任何写操作。
    - `python -m bill_radar.qa_query` 提供 `summary`、`transactions`、`inspect`、`merchants` 四个只读子命令，无论本机 Web 服务是否运行均可直接输出精简 TSV（首行附 `# summary:` 整数统计）或完整 JSON，并严格通过 `tests/test_privacy_guard.py` 无网守卫校验。
+
+---
+
+## 12. 界面风格：夜灯风（2026-11-29 本人确认 v2 效果稿）
+
+- **为什么**：账本要放进夜灯控制台的左侧栏（控制台页面里内嵌本服务），风格必须和控制台统一。效果稿 `previews/yedeng-style/`（未入库）。
+- **tokens**：照搬控制台 `qiye/src/console/index.html` 的 `:root`，写在 `frontend/src/index.css`。白天 `--bg #fff / --ink #181818 / --soft #f2f2f0 / --line #e4e2dc`；夜里加 `data-night`，换 `#12151d / #eeeae0 / #1f2431 / #2a3040`。强调色 `--mint`（正常）、`--late`（等处理）、`--stop`（超支、出错）、`--sky`（建议）。
+- **颜色写法**：组件里的 Tailwind 色名（slate、emerald、rose、amber、indigo 等）不逐个改，在 `@theme inline` 里整体指到 tokens，夜里自动跟着变。图表 SVG 不能写 `var()`，用 `.yd-bar*` 类上色。
+- **控件**：主按钮是黑底胶囊 `.yd-btn`，次按钮是细线胶囊 `.yd-ghost`，切换用胶囊分段 `.yd-seg`，按下时 `scale(.97)`。速览格 `.yd-tile` 是灰底、22px 圆角、等宽大数字，第一格反色。卡片用灰底、不加阴影。金额一律等宽字。
+- **日夜**：单独打开时 19:00–6:00 自动换夜间，可手动选自动／白天／夜晚（存在本机浏览器）。用 `?embed=1` 嵌进控制台时隐藏切换，听控制台的 `postMessage({type:"qy-theme", night})`，只认 `127.0.0.1:61702` 和 `localhost:61702`。
+- **嵌入安全**：页面响应头 `frame-ancestors` 只放行本服务自己和控制台 61702，别的网站不能套框。
+- **碎鸣像素素材**（侧栏图标、竖幅、灯笼等）只在控制台外壳里用，不复制进本仓库（本仓库公开）。
