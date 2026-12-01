@@ -19,7 +19,7 @@
 
 - **当前状态**：`bill-radar` v2.1 全部功能已实测验收通过，并已完成只读个人账单问答 Agent 支撑层建设——涵盖统一自定义风格下拉器（`CustomSelect` / `CategorySelect`）、可持久化自定义分类、`DrilldownDrawer` 降噪与标题主次反转、聚合平台子店保护与 `平台::子店` 记忆、通用中文菜系/业态/快递/文印/通信语义识别与正则兜底、`TransactionsTab` 全宽表+行内改类+视口固定滑出抽屉、自定义关键词规则（`keyword_category_rules` / `C2c`）与误剔除恢复计入（`U3 force_expense`）、总览面板规则直改能力，以及**个人账单问答提示词规范（[prompts/bill_qa_agent.md](prompts/bill_qa_agent.md)）、Workspace Skill（[.agents/skills/bill-qa/SKILL.md](.agents/skills/bill-qa/SKILL.md)）和严格只读离线查询 CLI（`python -m bill_radar.qa_query`）**；全量 **39 项**自动化测试通过（前端未构建时页面托管测试自动跳过）。2026-11-29 补了本地服务安全加固：静态文件路径穿越、跨站改写请求、DNS 重绑定均已拦截，API 请求串行访问数据库。
 - **本地启动**：
-  - 2026-11-29 核对时 `18765` 上没有在跑的服务（不再是常驻状态）；需要时手动启动，监听 `http://127.0.0.1:18765`：
+  - 2026-12-01 起本机常驻：`~/Library/LaunchAgents/local.bill-radar.plist`（开机自启、崩了自动拉起，跑 `.venv/bin/bill-radar --port 18765`，日志 `~/Library/Logs/bill-radar.log`）；改后端后 `launchctl kickstart -k "gui/$(id -u)/local.bill-radar"` 重载。plist 不进仓库（含本机路径）。手动启动：
   ```bash
   uv run bill-radar   # 在项目根目录执行
   ```
